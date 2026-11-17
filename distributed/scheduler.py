@@ -3334,7 +3334,14 @@ class SchedulerState:
         runnable: list[TaskState] = []
         for ts in self.unrunnable:
             valid = self.valid_workers(ts)
-            if valid is None or ws in valid:
+            if (
+                valid is None
+                or ws in valid
+                # Like decide_worker(), fall back to any worker when the restrictions
+                # are loose. Resources are left out; see
+                # https://github.com/dask/distributed/issues/4792
+                or (ts.loose_restrictions and not ts.resource_restrictions)
+            ):
                 runnable.append(ts)
 
         # Recommendations are processed LIFO, hence the reversed order
