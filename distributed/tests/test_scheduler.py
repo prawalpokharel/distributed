@@ -714,6 +714,19 @@ async def test_no_valid_workers_loose_restrictions(client, s, a, b, c):
     assert result == 2
 
 
+@gen_cluster(client=True, nthreads=[])
+async def test_no_workers_loose_restrictions(client, s):
+    """Like test_no_valid_workers_loose_restrictions, but the task is submitted
+    before any worker has joined, so it starts off in no-worker state.
+    """
+    x = client.submit(inc, 1, workers="127.0.0.5:9999", allow_other_workers=True)
+    await wait_for_state(x.key, "no-worker", s)
+
+    async with Worker(s.address, nthreads=1):
+        result = await x
+        assert result == 2
+
+
 @pytest.mark.parametrize("queue", [False, True])
 @gen_cluster(client=True, nthreads=[])
 async def test_no_workers(client, s, queue):
